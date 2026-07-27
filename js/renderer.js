@@ -2799,7 +2799,7 @@ const menuActions = {
   'command-palette': () => { if (palette) palette.open(); }, // 原生菜单「命令搜索…」(palette 初始化前到达则忽略)
   'about': () => {
     const info = window.appInfo || {};
-    analysis.showMessage(`${info.description || '函数图像绘制'} — 版本 ${info.version || '未知'}`);
+    analysis.showMessage(`${info.description || 'Dachiver'} — 版本 ${info.version || '未知'}`);
   },
 };
 if (window.onMenuAction) {

@@ -93,7 +93,7 @@ export function sceneToPython(scene) {
   const fns3d = fns.filter((f) => TYPES_3D.includes(f.type));
 
   const L = [];
-  L.push('# ƒ 函数图像绘制 — Python/matplotlib 场景复现脚本');
+  L.push('# ƒ Dachiver — Python/matplotlib 场景复现脚本');
   L.push(`# 生成时间:${scene.date || new Date().toISOString().slice(0, 10)}`);
   L.push('import numpy as np');
   L.push('import matplotlib.pyplot as plt');

@@ -60,14 +60,14 @@ API 密钥在 <https://console.cloud.tencent.com/cam/capi> 管理;密钥泄露�
 Gitee Release 单个附件上限约 100MB,而安装包约 128MB,**分卷上传**(v1.0.0 已如此):
 
 ```bash
-# 切分(Git Bash,在仓库根目录执行;每卷 95MB)
-node -e "const fs=require('fs');const f='dist-fixed/函数图像绘制 Setup 1.0.0.exe';const b=fs.readFileSync(f);const S=95*1024*1024;const n=Math.ceil(b.length/S);for(let i=0;i<n;i++)fs.writeFileSync(f+'.part'+(i+1),b.subarray(i*S,(i+1)*S));console.log('已生成 '+n+' 个分卷')"
+# 切分(Git Bash,在仓库根目录执行;每卷 95MB;分卷用 ASCII 名输出到 build/tmp)
+node -e "const fs=require('fs');const f='dist/Dachiver Setup 1.0.1.exe';const b=fs.readFileSync(f);const S=95*1024*1024;const n=Math.ceil(b.length/S);for(let i=0;i<n;i++)fs.writeFileSync('build/tmp/DachiverSetup101.exe.part'+(i+1),b.subarray(i*S,(i+1)*S));console.log('已生成 '+n+' 个分卷')"
 ```
 
-把 `.part1`、`.part2` 作为附件上传,并在 Release 说明中写明合并方法(Windows cmd):
+把两个 `.part` 文件作为附件上传,并在 Release 说明中写明合并方法(Windows cmd):
 
 ```cmd
-copy /b setup.exe.part1 + setup.exe.part2 "函数图像绘制 Setup 1.0.0.exe"
+copy /b DachiverSetup101.exe.part1 + DachiverSetup101.exe.part2 "Dachiver Setup 1.0.1.exe"
 ```
 
 同时给出合并后文件的字节数与 SHA256(`sha256sum` 生成),便于用户校验。

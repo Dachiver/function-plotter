@@ -1,6 +1,6 @@
-# 函数图像绘制
+# Dachiver
 
-一款中文界面的函数图像绘制软件:2D/3D 图像、隐函数、参数方程、极坐标,配合 SymPy 符号计算引擎提供精确的分析结果(导数、零点、极值、渐近线、积分、泰勒展开……)。
+Dachiver 是一款中文界面的函数图像绘制软件:2D/3D 图像、隐函数、参数方程、极坐标,配合 SymPy 符号计算引擎提供精确的分析结果(导数、零点、极值、渐近线、积分、泰勒展开……)。
 
 ![欢迎界面](docs/images/screenshot-welcome.png)
 ![3D 视图](docs/images/screenshot-3d.png)
@@ -10,7 +10,7 @@
 | 方式 | 地址 | 说明 |
 | --- | --- | --- |
 | 在线版 | <https://funcplot-d2gzxg4hud9a679dd-1459286120.tcloudbaseapp.com/> | 打开即用;绘图、导出等全部功能可用,符号分析/CAS 除外 |
-| Windows 桌面版 | [Releases 页面](../../releases)下载 `函数图像绘制 Setup *.exe` | 完整功能,内置 Python + SymPy 符号计算引擎 |
+| Windows 桌面版 | [Releases 页面](../../releases)下载 `Dachiver Setup *.exe` | 完整功能,内置 Python + SymPy 符号计算引擎 |
 
 ## 功能概览
 

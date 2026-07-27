@@ -1,7 +1,7 @@
 {
   "name": "function-plotter",
-  "version": "1.0.0",
-  "description": "函数图像绘制软件(2D/3D/隐函数 + 精确符号分析)",
+  "version": "1.0.1",
+  "description": "Dachiver — 函数图像绘制软件(2D/3D/隐函数 + 精确符号分析)",
   "main": "main.js",
   "scripts": {
     "start": "node start.js",

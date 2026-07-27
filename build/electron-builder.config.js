@@ -19,7 +19,7 @@ if (hasBundledPython) {
 
 module.exports = {
   appId: 'com.fplotter.app',
-  productName: '函数图像绘制',
+  productName: 'Dachiver',
   asar: true,
   compression: 'maximum',
   directories: {
@@ -63,6 +63,6 @@ module.exports = {
     allowToChangeInstallationDirectory: true,
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
-    shortcutName: '函数图像绘制',
+    shortcutName: 'Dachiver',
   },
 };

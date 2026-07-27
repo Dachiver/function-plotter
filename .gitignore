@@ -6,3 +6,4 @@ build/python/
 build/tmp/
 __pycache__/
 .vscode/
+node_modules

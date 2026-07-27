@@ -1,6 +1,6 @@
 # 打包说明(Windows .exe)
 
-本文档说明如何把「函数图像绘制」打包为 Windows 安装包(默认;便携版按需构建,见第 2 节),
+本文档说明如何把「Dachiver」打包为 Windows 安装包(默认;便携版按需构建,见第 2 节),
 并内嵌 Python 运行时,使符号分析(CAS)在终端机器上开箱即用。
 
 ## 1. 前置条件
@@ -23,7 +23,7 @@ npm run dist          # 打包(先自动执行 predist 重新生成图标)
 
 | 产物 | 说明 |
 | --- | --- |
-| `dist/函数图像绘制 Setup 1.0.0.exe`(NSIS,约 130 MB) | 安装包:可选安装目录,自动创建桌面与开始菜单快捷方式(名「函数图像绘制」) |
+| `dist/Dachiver Setup 1.0.1.exe`(NSIS,约 130 MB) | 安装包:可选安装目录,自动创建桌面与开始菜单快捷方式(名「Dachiver」) |
 | `dist/win-unpacked/` | 未压缩的打包结果,便于检查 |
 
 便携版已从默认 target 移除:它每次启动都把约 500 MB 自解压到 `%TEMP%`(electron-builder
@@ -72,7 +72,7 @@ electron-builder 会自动插入 `!**/node_modules/**` 白名单,误伤 katex �
 
 ## 4. 故障排查
 
-- **用户反馈「双击 exe 启动慢」**:便携版(`函数图像绘制 1.0.0.exe`,默认已不构建)每次启动都把
+- **用户反馈「双击 exe 启动慢」**:便携版(`Dachiver 1.0.1.exe`,默认已不构建)每次启动都把
   约 500 MB 自解压到 `%TEMP%`(electron-builder portable 的固有行为),是主要开销;
   分发安装版(NSIS)即可避免,安装后直接从安装目录运行、无解压成本。首次启动慢
   还常见于杀毒软件实时扫描内嵌 Python(`resources/python/` 约 110 MB、4000+ 小文件),
@@ -97,7 +97,7 @@ electron-builder 会自动插入 `!**/node_modules/**` 白名单,误伤 katex �
   任何 Electron exe 都会退化为纯 Node 运行时。用 `env -u ELECTRON_RUN_AS_NODE <exe>`
   启动即可;正常双击桌面快捷方式不受此影响。
   打包结果的无头自检:
-  `env -u ELECTRON_RUN_AS_NODE PLOTTER_SCREENSHOT=D:/Fre_Exp/fuc/build/tmp/p.png "./dist/win-unpacked/函数图像绘制.exe"`。
+  `env -u ELECTRON_RUN_AS_NODE PLOTTER_SCREENSHOT=D:/Fre_Exp/fuc/build/tmp/p.png "./dist/win-unpacked/Dachiver.exe"`。
 
 ## 5. 重新生成图标
 

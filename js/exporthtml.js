@@ -88,7 +88,7 @@ export function buildStandaloneHTML({ title, svg2d, png3dDataURL, functions, par
   L.push('<main class="wrap">');
   L.push('<header class="page">');
   L.push(`<h1>${escapeHtml(title)}</h1>`);
-  L.push(`<p class="meta">生成时间:${escapeHtml(date)} · ƒ 函数图像绘制</p>`);
+  L.push(`<p class="meta">生成时间:${escapeHtml(date)} · ƒ Dachiver</p>`);
   L.push('</header>');
 
   if (svg2d) {

@@ -47,7 +47,7 @@ const landing = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>函数图像绘制 — 2D/3D 函数图像绘制与分析</title>
+<title>Dachiver — 2D/3D 函数图像绘制与分析</title>
 <style>
   :root { --bg:#1e1e2e; --panel:#2a2a3d; --text:#e4e4ef; --muted:#9a9ab0; --accent:#4fc3f7; --accent2:#2b93c7; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -72,7 +72,7 @@ const landing = `<!DOCTYPE html>
 </head>
 <body>
 <div class="wrap">
-  <h1>函数图像绘制</h1>
+  <h1>Dachiver</h1>
   <p class="sub">2D/3D 函数图像绘制与分析:显式/隐式/参数/极坐标曲线与曲面、精确符号分析、数据拟合,免费开源。</p>
   <div class="cta">
     <a class="online" href="./app/">🚀 在线使用(免安装)</a>

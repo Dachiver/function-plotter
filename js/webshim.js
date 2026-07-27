@@ -16,8 +16,8 @@ if (!window.cas) {
 }
 if (!window.appInfo) {
   window.appInfo = {
-    name: '函数图像绘制(在线版)',
-    version: '1.0.0',
-    description: '2D/3D 函数图像绘制 — 浏览器在线版',
+    name: 'Dachiver(在线版)',
+    version: '1.0.1',
+    description: 'Dachiver — 2D/3D 函数图像绘制(浏览器在线版)',
   };
 }

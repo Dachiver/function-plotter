@@ -208,11 +208,11 @@ ipcMain.handle('cas:retry', () => {
 });
 
 // ---------- 应用信息(供「关于」;preload 经 sendSync 同步获取) ----------
-let appInfo = { name: '函数图像绘制', version: '', description: '' };
+let appInfo = { name: 'Dachiver', version: '', description: '' };
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'));
   appInfo = {
-    name: pkg.name || appInfo.name,
+    name: 'Dachiver',
     version: pkg.version || '',
     description: pkg.description || '',
   };
@@ -329,7 +329,7 @@ app.whenReady().then(async () => {
     minHeight: 700,
     show: !SHOT_MODE,
     backgroundColor: '#1e1e2e',
-    title: '函数图像绘制',
+    title: 'Dachiver',
     webPreferences: {
       preload: path.join(ROOT, 'preload.js'),
       ...(SHOT_MODE ? { offscreen: true } : {}),

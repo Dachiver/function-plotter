@@ -715,7 +715,7 @@ console.log('[sceneToPython: 场景复现脚本]');
     paramRanges: { tMin: -Math.PI, tMax: Math.PI, thMin: 0, thMax: 2 * Math.PI },
     date: '2026-07-23',
   });
-  assert(py.includes('# ƒ 函数图像绘制') && py.includes('2026-07-23'), '头部注释含应用名与日期');
+  assert(py.includes('# ƒ Dachiver') && py.includes('2026-07-23'), '头部注释含应用名与日期');
   assert(py.includes('import numpy as np') && py.includes('import matplotlib.pyplot as plt'), 'numpy/matplotlib 导入');
   assert(py.includes('from mpl_toolkits.mplot3d import Axes3D'), '含 3D 时导入 mplot3d');
   assert(py.includes('# 拖动参数对应值') && py.includes('a = 2'), '滑块参数以当前值输出');
