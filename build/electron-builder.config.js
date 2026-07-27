@@ -32,7 +32,11 @@ module.exports = {
     '!docs/**',
     '!scripts/**',
     '!build/**',
+    // 所有打包输出目录都必须排除:'**/*' 不会自动忽略它们,上一轮构建产物会被
+    // 嵌进新一轮 app.asar(曾因缺 '!dist101/**' 使安装包从 128MB 膨胀到 397MB)
     '!dist/**',
+    '!dist-fixed/**',
+    '!dist101/**',
     '!__pycache__/**',
     '!*.png',
     '!.gitignore',
