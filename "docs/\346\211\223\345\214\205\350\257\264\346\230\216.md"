@@ -114,3 +114,8 @@ npm run make-icon
 - `npm start` 照常启动开发实例;
 - `npm test`、`node tests/check-ids.mjs` 保持通过;
 - 无头自检:`PLOTTER_SCREENSHOT=D:/Fre_Exp/fuc/build/tmp/x.png node start.js`。
+
+## 7. 发布到网上
+
+在线版(Gitee Pages)与安装包下载(Gitee Release)的完整发布流程见
+[发布说明.md](发布说明.md)。
