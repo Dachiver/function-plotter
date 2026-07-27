@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+  <title>函数图像绘制</title>
+  <link rel="stylesheet" href="./node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <span class="logo">ƒ 函数图像绘制</span>
+    <div class="tabs">
+      <button id="tab2d" class="tab active">2D 视图</button>
+      <button id="tab3d" class="tab">3D 视图</button>
+    </div>
+    <div class="undo-group">
+      <button id="btnUndo" class="btn icon" title="撤销 (Ctrl+Z)">↶</button>
+      <button id="btnRedo" class="btn icon" title="重做 (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="precision" title="调节绘图精度(影响隐式曲线/曲面的采样密度,越高越精细但重绘越慢)">
+      <label for="precisionRange">精度</label>
+      <input id="precisionRange" type="range" min="1" max="10" step="1" value="6">
+      <input id="precisionInput" type="number" min="1" step="1" value="6" title="输入任意 ≥1 的精度等级,回车或失焦后生效;等级越高越精细,重绘越慢">
+    </div>
+    <div class="dropdown" id="settingsDropdown">
+      <button id="btnSettings" class="btn dropdown-btn" title="主题、视图与坐标轴设置">⚙ 设置</button>
+      <div class="dropdown-body">
+        <button id="btnTheme" class="btn" title="切换明暗主题">☀ 亮色</button>
+        <button id="btnResetView" class="btn">重置视图</button>
+        <div class="dropdown-sep"></div>
+        <label class="check-row"><input type="checkbox" id="chkEqualAspect" title="x、y 轴单位长度一致,圆显示为正圆"> 等轴(1:1)</label>
+        <label class="check-row"><input type="checkbox" id="chkPiTicks" title="x 轴刻度以 π 的分数显示,如 π/2、3π/4"> x 轴 π 刻度</label>
+        <label class="check-row"><input type="checkbox" id="chkPolarGrid"> 极坐标网格(2D)</label>
+        <label class="check-row"><input type="checkbox" id="chkLogX" title="x 轴按 10 的幂次刻度显示(仅正数范围可见;范围输入框仍填数据值)"> x 轴对数刻度</label>
+        <label class="check-row"><input type="checkbox" id="chkLogY" title="y 轴按 10 的幂次刻度显示(仅正数范围可见;范围输入框仍填数据值)"> y 轴对数刻度</label>
+        <label class="check-row"><input type="checkbox" id="chkLockView" title="禁用滚轮缩放与拖拽平移(范围输入框仍可修改);滚轮:Shift=仅缩放 x,Alt=仅缩放 y"> 锁定视口</label>
+      </div>
+    </div>
+    <div class="dropdown" id="exportDropdown">
+      <button id="btnExportMenu" class="btn primary dropdown-btn" title="导出图像 / 动画,保存、加载与分享">导出 ▾</button>
+      <div class="dropdown-body">
+        <button id="btnExport" class="btn" title="导出为 PNG(Ctrl+E)">导出 PNG</button>
+        <button id="btnExportSVG" class="btn" title="导出 2D 视图为 SVG 矢量图">导出 SVG</button>
+        <button id="btnExportPDF" class="btn" title="导出 2D 视图为 PDF 矢量图(仅支持 2D 视图)">导出 PDF</button>
+        <button id="btnExportHTML" class="btn" title="导出自包含 HTML 报告(图像 + 公式 + 可恢复状态),同时复制 iframe 嵌入代码">导出 HTML</button>
+        <button id="btnExportPy" class="btn" title="导出可复现当前场景的 Python/matplotlib 脚本">导出 Python</button>
+        <div class="dropdown-sep"></div>
+        <div class="tool-row rec-row">
+          <select id="recParam" title="选择要录制/导出动画的参数"></select>
+          <input id="recFrameCount" class="bound" type="number" value="60" min="1" max="120"
+            title="帧序列帧数(1–120)。帧数越多耗时越长(逐帧精细渲染);逐张下载,浏览器可能要求允许多次下载">
+        </div>
+        <div class="tool-row rec-row">
+          <button id="btnRecord" class="btn small"
+            title="录制当前活动视图画布:参数从最小值扫到最大值一次,输出 WebM 视频">录制 WebM</button>
+          <button id="btnFrames" class="btn small"
+            title="以精细画质逐帧渲染并逐张下载 PNG(帧数见上方输入框);帧数多时会较慢">导出帧序列</button>
+        </div>
+        <div class="tool-row rec-row">
+          <button id="btnGif" class="btn small"
+            title="按上方帧数逐帧渲染并合成循环 GIF(最长边缩至 640px,20fps);帧数多时会较慢">导出 GIF</button>
+        </div>
+        <div id="recStatus" class="param-hint"></div>
+        <div class="dropdown-sep"></div>
+        <button id="btnShare" class="btn" title="生成包含当前全部状态的链接并复制到剪贴板">分享链接</button>
+        <button id="btnSave" class="btn" title="保存为 JSON 文件(Ctrl+S)">保存</button>
+        <button id="btnLoad" class="btn" title="打开 JSON 文件(Ctrl+O)">打开…</button>
+      </div>
+    </div>
+    <button id="btnCommands" class="btn" title="命令搜索 (Ctrl+K)">🔍 命令</button>
+    <button id="btnHelp" class="btn" title="帮助 (F1)">？ 帮助</button>
+    <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+  </header>
+
+  <div class="main">
+    <aside id="sidebar">
+      <div class="acc-group open" data-acc="expr">
+        <button type="button" class="acc-head">表达式</button>
+        <div class="acc-body">
+          <section class="panel">
+            <h2>添加函数</h2>
+            <div class="expr-row">
+              <input id="exprInput" class="expr-input" placeholder="如 sin(x)、x^2+y^2=9、r=cos(3θ)、y>x^2、f(x)=x^2、(1,2)" spellcheck="false" autocomplete="off">
+              <button id="btnAdd" class="btn primary">添加</button>
+            </div>
+            <div id="exprError" class="error"></div>
+            <div id="exprHint" class="param-hint"></div>
+            <div id="keyboard"></div>
+            <div class="tool-row">
+              <span class="tool-label" style="flex:0 0 auto">示例:</span>
+              <select id="exampleSel" title="选择一个示例曲线"></select>
+              <button id="btnExample" class="btn small">加载示例</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>函数列表</h2>
+              <div class="panel-head-btns">
+                <button id="btnTextMode" class="btn small" title="以纯文本形式查看/编辑全部表达式">文本模式</button>
+                <button id="btnNewFolder" class="btn small" title="新建文件夹,对函数列表分组">新建文件夹</button>
+                <button id="btnToggleAll" class="btn small" title="全部显示/全部隐藏">全隐/全显</button>
+                <button id="btnClearAll" class="btn small" title="清空函数列表(可撤销)">清空</button>
+              </div>
+            </div>
+            <div id="funcList"><p class="muted">暂无函数,请在上方添加</p></div>
+            <div id="textModePanel" style="display:none">
+              <div class="tool-row" style="margin-top:0">
+                <input id="tmFind" class="tm-input" placeholder="查找" spellcheck="false">
+                <input id="tmReplace" class="tm-input" placeholder="替换为" spellcheck="false">
+                <button id="btnTmReplaceAll" class="btn small" title="把文本中的「查找」串全部替换为「替换为」串(大小写敏感)">全部替换</button>
+              </div>
+              <div id="tmReplaceStatus" class="param-hint"></div>
+              <textarea id="tmText" rows="15" spellcheck="false"></textarea>
+              <div class="param-hint">每行一个表达式;行首 # 表示隐藏该函数;空行忽略;文本模式不表示文件夹分组,「应用」后全部分组解散。「应用」生效(可一步撤销),「取消」放弃修改</div>
+              <div id="tmErrors" class="error"></div>
+              <div class="tool-row">
+                <button id="btnTmApply" class="btn small primary">应用</button>
+                <button id="btnTmCancel" class="btn small">取消</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="acc-group" data-acc="params">
+        <button type="button" class="acc-head">参数与动画</button>
+        <div class="acc-body">
+          <section class="panel">
+            <h2>可变参数</h2>
+            <div class="param-add">
+              <input id="paramName" placeholder="名称" maxlength="8">
+              <input id="paramMin" type="number" value="-5" step="any" title="最小值">
+              <input id="paramMax" type="number" value="5" step="any" title="最大值">
+              <input id="paramValue" type="number" value="1" step="any" title="初值">
+              <button id="btnAddParam" class="btn">+</button>
+            </div>
+            <div class="param-hint">依次:名称 / 最小值 / 最大值 / 初值;动画录制与 GIF/帧序列导出在顶栏「导出」菜单中</div>
+            <div id="paramError" class="error"></div>
+            <div id="paramList"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="acc-group" data-acc="view">
+        <button type="button" class="acc-head">视图设置</button>
+        <div class="acc-body">
+          <section class="panel">
+            <h2>坐标范围</h2>
+            <div class="range-grid">
+              <label>xMin<input id="rangeXMin" type="number" value="-10" step="any"></label>
+              <label>xMax<input id="rangeXMax" type="number" value="10" step="any"></label>
+              <label>yMin<input id="rangeYMin" type="number" value="-6" step="any"></label>
+              <label>yMax<input id="rangeYMax" type="number" value="6" step="any"></label>
+              <label>zMin<input id="rangeZMin" type="number" value="-6" step="any"></label>
+              <label>zMax<input id="rangeZMax" type="number" value="6" step="any"></label>
+            </div>
+            <button id="btnApplyRange" class="btn">应用范围</button>
+            <label class="check-row"><input type="checkbox" id="chkContours" title="在 z=zMin 平面绘制 3D 显式曲面的等高线投影(8 条等间距)"> 等高线投影(3D)</label>
+            <label class="check-row">曲面不透明度(3D)<input id="opacityRange" type="range" min="0.2" max="1" step="0.05" value="1" style="vertical-align:middle"></label>
+            <label class="check-row"><input type="checkbox" id="chkDoubleSide" checked title="关闭后仅渲染曲面正面"> 双面渲染(3D)</label>
+            <label class="check-row"><input type="checkbox" id="chkTransparentPng" title="导出 3D PNG 时使用透明背景"> 透明背景 PNG(3D)</label>
+            <div class="param-hint">z 范围仅用于 3D 隐式曲面;3D 显式曲面自动适配 z;等轴/π 刻度/对数轴等开关在顶栏「设置」菜单中</div>
+          </section>
+
+          <section class="panel">
+            <h2>参数范围(参数方程 / 极坐标)</h2>
+            <div class="range-grid">
+              <label>tMin<input id="rangeTMin" type="number" value="-3.1416" step="any"></label>
+              <label>tMax<input id="rangeTMax" type="number" value="3.1416" step="any"></label>
+              <label>uMin<input id="rangeUMin" type="number" value="-3.1416" step="any"></label>
+              <label>uMax<input id="rangeUMax" type="number" value="3.1416" step="any"></label>
+              <label>vMin<input id="rangeVMin" type="number" value="-3.1416" step="any"></label>
+              <label>vMax<input id="rangeVMax" type="number" value="3.1416" step="any"></label>
+              <label>θMin<input id="rangeThMin" type="number" value="0" step="any"></label>
+              <label>θMax<input id="rangeThMax" type="number" value="6.2832" step="any"></label>
+            </div>
+            <div class="param-hint">曲线用 t;曲面用 u、v;极坐标用 θ。修改后点上方「应用范围」</div>
+          </section>
+        </div>
+      </div>
+    </aside>
+
+    <div id="viewWrap">
+      <canvas id="canvas2d"></canvas>
+      <div id="view3d"></div>
+      <div id="traceTip"></div>
+      <div class="corner-controls" id="cornerControls">
+        <button id="btnZoomIn" title="放大(以画布中心)">＋</button>
+        <button id="btnZoomOut" title="缩小(以画布中心)">−</button>
+        <button id="btnZoomHome" title="重置视图">⌂</button>
+      </div>
+    </div>
+
+    <aside id="infoPanel">
+      <div class="tabs info-tabs">
+        <button id="btnInfoTabAnalysis" class="tab active">分析</button>
+        <button id="btnInfoTabData" class="tab">数据</button>
+      </div>
+      <div id="infoTabAnalysis">
+        <section class="info-block">
+          <h2>函数信息</h2>
+          <div id="infoContent"><p class="muted">在函数列表中点击「分析」查看导数、零点、极值、渐近线等精确符号信息;点击「CAS」做化简、展开、因式分解、求解、极限、不定积分与 n 阶导数运算</p></div>
+        </section>
+        <section class="info-block">
+          <h2>工具</h2>
+          <label class="check-row" title="悬停显示曲线上最近点坐标;点击锁定该点填入切线工具">
+            <input type="checkbox" id="chkTrace"> 追踪(悬停取点,点击锁定)
+          </label>
+          <div id="toolsAccordion">
+            <div class="acc-group open" data-acc="calc">
+              <button type="button" class="acc-head">微积分</button>
+              <div class="acc-body">
+                <div class="tool-row">
+                  <select id="tanFn" title="切线:选择曲线(显函数或隐函数)"></select>
+                  <input id="tanX" class="bound" value="1" title="切点 x₀">
+                  <input id="tanY" class="bound" value="0" title="切点 y₀(隐函数;留空自动吸附到曲线上最近点)" style="display:none">
+                  <button id="btnTangent" class="btn small">切线</button>
+                </div>
+                <div class="tool-row">
+                  <select id="intFn" title="积分/弧长/体积:选择函数"></select>
+                  <input id="intA" class="bound" value="0" title="下限 a">
+                  <input id="intB" class="bound" value="pi" title="上限 b">
+                  <button id="btnIntegral" class="btn small">积分</button>
+                </div>
+                <div class="tool-row">
+                  <span class="tool-label">同上行函数与区间:</span>
+                  <button id="btnArc" class="btn small" title="曲线弧长 ∫√(1+f′²)dx">弧长</button>
+                  <button id="btnVolume" class="btn small" title="绕 x 轴旋转体体积 π∫f²dx">体积</button>
+                </div>
+                <div class="tool-row">
+                  <select id="areaFn1" title="面积:曲线 1"></select>
+                  <select id="areaFn2" title="面积:曲线 2"></select>
+                  <input id="areaA" class="bound" value="0" title="下限 a">
+                  <input id="areaB" class="bound" value="1" title="上限 b">
+                  <button id="btnArea" class="btn small" title="两曲线间面积">面积</button>
+                </div>
+                <div class="tool-row">
+                  <select id="tylFn" title="泰勒展开:选择函数"></select>
+                  <input id="tylX" class="bound" value="0" title="展开点 x₀">
+                  <input id="tylN" class="bound" type="number" value="4" min="1" max="32" title="阶数 n">
+                  <button id="btnTaylor" class="btn small">泰勒</button>
+                </div>
+                <div class="tool-row">
+                  <span class="tool-label">黎曼和(同上区间):</span>
+                  <input id="rimN" class="bound" type="number" value="8" min="1" title="分割数 n">
+                  <select id="rimMethod" title="求和方式">
+                    <option value="left">左矩形</option>
+                    <option value="right">右矩形</option>
+                    <option value="midpoint">中点</option>
+                    <option value="trapezoid">梯形</option>
+                  </select>
+                  <button id="btnRiemann" class="btn small">求和</button>
+                </div>
+                <div class="param-hint">切点/积分边界支持精确形式:pi、sqrt(2)、e 及参数表达式</div>
+              </div>
+            </div>
+            <div class="acc-group" data-acc="diffeq">
+              <button type="button" class="acc-head">微分方程与向量场</button>
+              <div class="acc-body">
+                <div class="tool-row">
+                  <input id="sfExpr" class="expr-input" placeholder="斜率场 y′ = F(x,y),如 x+y" title="微分方程 y′ = F(x,y) 的右端">
+                </div>
+                <div class="tool-row">
+                  <input id="sfX0" class="bound" value="0" title="解曲线种子 x₀">
+                  <input id="sfY0" class="bound" value="1" title="解曲线种子 y₀">
+                  <button id="btnSlopeField" class="btn small" title="显示/隐藏斜率场">场</button>
+                  <button id="btnSlopeAdd" class="btn small" title="从种子点画一条数值解曲线(RK4)">解曲线</button>
+                  <button id="btnSlopeClear" class="btn small" title="清除所有数值解曲线">清除解曲线</button>
+                </div>
+                <div class="tool-row">
+                  <select id="vfFn" title="相图:选择向量场 (P, Q)"></select>
+                  <button id="btnPhase" class="btn small" title="显示/隐藏相图:流线 + 零倾线(P=0 橙色虚线、Q=0 紫色虚线)">相图</button>
+                </div>
+              </div>
+            </div>
+            <div class="acc-group" data-acc="region">
+              <button type="button" class="acc-head">交点与区域</button>
+              <div class="acc-body">
+                <div class="tool-row">
+                  <select id="intFn1" title="交点:曲线 1"></select>
+                  <select id="intFn2" title="交点:曲线 2"></select>
+                  <button id="btnIntersections" class="btn small">交点</button>
+                </div>
+                <div class="tool-row">
+                  <button id="btnRoi" class="btn small" title="Origin 风格框选:拖拽出矩形选区后可缩放到区域 / 区域内积分 / 区域内拟合;框内拖动移动,拖四角调整,Esc 或再点本按钮退出">区域选择</button>
+                </div>
+                <div id="roiActions" style="display:none">
+                  <div class="tool-row">
+                    <select id="roiFn" title="区域内积分:选择 2D 显函数"></select>
+                    <button id="btnRoiInt" class="btn small" title="对选区 x 范围做 Simpson 数值积分并着色(结果见函数信息面板)">区域内积分</button>
+                    <select id="roiDeg" title="区域内拟合:拟合次数">
+                      <option value="1">线性</option>
+                      <option value="2">二次</option>
+                    </select>
+                    <button id="btnRoiFit" class="btn small" title="对选区内的数据点(数据面板的 X/Y 列)做最小二乘拟合,虚线为拟合曲线">区域内拟合</button>
+                  </div>
+                  <div class="tool-row">
+                    <button id="btnRoiZoom" class="btn small" title="把视图缩放到选区范围并退出区域选择">缩放到区域</button>
+                    <button id="btnRoiClear" class="btn small" title="清除选区与区域结果(积分着色 / 拟合曲线)">清除</button>
+                  </div>
+                  <div id="roiInfo" class="param-hint"></div>
+                </div>
+              </div>
+            </div>
+            <div class="acc-group" data-acc="tool3d">
+              <button type="button" class="acc-head">3D 工具</button>
+              <div class="acc-body">
+                <div class="tool-row">
+                  <select id="tpFn" title="切平面:选择 3D 曲面(显式 z=f(x,y) 或隐式 F(x,y,z)=0)"></select>
+                  <input id="tpX" class="bound" value="1" title="切点 x₀">
+                  <input id="tpY" class="bound" value="1" title="切点 y₀">
+                  <input id="tpZ" class="bound" value="0" title="切点 z₀(仅隐式曲面;近似即可,不在曲面上时自动吸附到最近点)">
+                  <button id="btnTanPlane" class="btn small" title="3D 曲面的切平面与法向量(精确符号;隐式曲面自动吸附切点)">切平面</button>
+                </div>
+                <div class="tool-row">
+                  <select id="planeAxis" title="截面平面轴向(3D)">
+                    <option value="x">x =</option>
+                    <option value="y">y =</option>
+                    <option value="z">z =</option>
+                  </select>
+                  <input id="planeVal" class="bound" value="1" title="平面位置:数值、pi、sqrt(2) 或参数表达式">
+                  <button id="btnPlaneAdd" class="btn small" title="添加截面平面并画出与显式曲面的交线(最多 3 个,3D)">加平面</button>
+                </div>
+                <div id="planeList"></div>
+              </div>
+            </div>
+            <div class="acc-group" data-acc="dist">
+              <button type="button" class="acc-head">统计分布</button>
+              <div class="acc-body">
+                <div class="tool-row">
+                  <select id="distSel" title="选择分布">
+                    <option value="normal">正态</option>
+                    <option value="t">t 分布</option>
+                    <option value="chisq">卡方</option>
+                    <option value="binom">二项</option>
+                    <option value="poisson">泊松</option>
+                  </select>
+                  <span class="tool-label" id="distL1">μ</span>
+                  <input id="distP1" class="bound" value="0" title="参数 μ">
+                  <span class="tool-label" id="distL2">σ</span>
+                  <input id="distP2" class="bound" value="1" title="参数 σ">
+                  <span class="tool-label" id="distL3" style="display:none">p</span>
+                  <input id="distP3" class="bound" value="0.5" title="参数 p" style="display:none">
+                  <select id="distKind" title="PDF=密度/质量函数;CDF=累计分布函数(离散分布仅支持绘制 PDF 阶梯)">
+                    <option value="pdf">PDF</option>
+                    <option value="cdf">CDF</option>
+                  </select>
+                  <button id="btnDistPlot" class="btn small" title="把所选分布加入函数列表并绘图(离散分布按 floor(x) 阶梯绘制)">绘制</button>
+                </div>
+                <div class="tool-row">
+                  <span class="tool-label">P(a≤X≤b):</span>
+                  <input id="distA" class="bound" value="-1" title="下限 a">
+                  <input id="distB" class="bound" value="1" title="上限 b">
+                  <button id="btnDistProb" class="btn small" title="计算区间概率并在分布曲线上着色(连续=CDF 差;离散=整数点求和,上限 1e5 项)">区间概率</button>
+                  <span class="tool-label">p:</span>
+                  <input id="distQ" class="bound" value="0.975" title="概率 p(0<p<1)">
+                  <button id="btnDistQuantile" class="btn small" title="求 x 使 CDF(x)=p(仅连续分布,二分法数值解,画竖直标记线)">分位数</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div id="infoTabData" style="display:none">
+        <section class="info-block" id="dataPanel">
+          <h2>数据与拟合</h2>
+          <textarea id="dataInput" rows="4" placeholder="每行一个点:x y(逗号/空格/制表符分隔,可带表头)&#10;支持粘贴 CSV,或拖入 .csv 文件&#10;如:&#10;0 1&#10;1 3&#10;2 7"></textarea>
+          <div class="tool-row">
+            <button id="btnCsvImport" class="btn small" title="从 CSV/文本文件导入数据到上方文本框">导入 CSV</button>
+            <input type="file" id="csvFileInput" accept=".csv,.txt,.tsv,text/csv,text/plain" style="display:none">
+            <button id="btnParseTable" class="btn small" title="解析上方文本为数据表(自动识别分隔符与表头),解析后可选 X/Y 列">解析为数据表</button>
+          </div>
+          <div class="tool-row" id="dataColRow" style="display:none">
+            <span class="tool-label">X 列</span>
+            <select id="dataColX" title="作为横坐标的数据列"></select>
+            <span class="tool-label">Y 列</span>
+            <select id="dataColY" title="作为纵坐标的数据列"></select>
+          </div>
+          <div id="dataPreview"></div>
+          <div class="tool-row">
+            <button id="btnDataPlot" class="btn small" title="绘制/刷新散点">画点</button>
+            <button id="btnReg1" class="btn small" title="线性最小二乘回归">线性回归</button>
+            <button id="btnReg2" class="btn small" title="二次最小二乘回归">二次回归</button>
+            <button id="btnDataClear" class="btn small" title="清除散点、拟合曲线与直方图">清除</button>
+          </div>
+          <div class="tool-row">
+            <button id="btnHist" class="btn small" title="对 X 列原始数据绘制直方图(基线 y=0,纵轴为计数)">直方图</button>
+            <input id="histBins" class="bound" type="number" min="0" max="500" value="0" title="分箱数;0 = 自动(Sturges 公式)">
+            <span class="tool-label">箱数(0=自动)</span>
+          </div>
+          <div id="histInfo" class="param-hint"></div>
+          <div class="tool-row">
+            <span class="tool-label">非线性拟合</span>
+            <input id="nlModel" class="expr-input" placeholder="模型,如 a*sin(b*x+c)+d" title="自定义模型:x 为自变量,其余未知符号为拟合参数(1–8 个);滑块参数按当前值固定">
+            <button id="btnNLFit" class="btn small" title="Levenberg-Marquardt 非线性最小二乘拟合(数值)">拟合</button>
+          </div>
+          <div class="tool-row">
+            <button id="btnBgImport" class="btn small" title="导入一张图片(如论文/教材截图)作为画布底图,用于数字化取点;底图仅本次会话有效,不随工作区保存">导入底图</button>
+            <input type="file" id="bgFileInput" accept="image/*" style="display:none">
+            <span class="tool-label">不透明度</span>
+            <input id="bgOpacity" type="range" min="0.2" max="1" step="0.05" value="0.5" style="width:70px;vertical-align:middle" title="底图不透明度(0.2–1,默认 0.5)">
+            <button id="btnBgClear" class="btn small" title="移除底图(已取的数字化点保留)">清除底图</button>
+          </div>
+          <div class="tool-row">
+            <button id="btnDigitize" class="btn small" title="数字化取点(Origin 风格):先导入底图,调整视口(滚轮缩放/拖拽平移/范围输入框)使坐标轴读数与图片一致,再逐点点击取坐标;Esc 或再点本按钮退出">数字化打点</button>
+          </div>
+          <div id="digitizeActions" style="display:none">
+            <div class="tool-row">
+              <button id="btnDigitizeUndo" class="btn small" title="撤销最后一个数字化点">撤销一点</button>
+              <button id="btnDigitizeClear" class="btn small" title="清空全部数字化点(底图保留)">清空点</button>
+              <button id="btnDigitizeImport" class="btn small" title="把数字化点写入上方文本框并解析为数据表(覆盖原内容),随后可画点/回归">导入数据面板</button>
+            </div>
+            <div id="digitizeInfo" class="param-hint"></div>
+          </div>
+          <div class="param-hint">数字化流程:导入底图 → 调整视口使坐标轴读数与图片坐标轴一致 → 数字化打点逐点点击 → 导入数据面板;底图不保存,取点经「导入数据面板」持久化</div>
+        </section>
+        <section class="info-block">
+          <h2>数值表格</h2>
+          <div class="table-controls">
+            <select id="tableFn" title="选择函数"></select>
+            <div class="table-range">
+              <input id="tableXMin" type="number" value="-5" step="any" title="起始 x">
+              <input id="tableXMax" type="number" value="5" step="any" title="结束 x">
+              <input id="tableStep" type="number" value="1" step="any" title="步长">
+            </div>
+            <div class="table-btns">
+              <button id="btnGenTable" class="btn small">生成</button>
+              <button id="btnCopyTable" class="btn small" title="复制为制表符分隔文本">复制</button>
+            </div>
+          </div>
+          <div id="tableOut"><p class="muted">选择函数并生成 x → f(x) 数值表</p></div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <footer id="statusBar">
+    <span id="statusCoords"></span>
+    <span id="statusMode"></span>
+    <span id="statusCas">符号计算:检测中…</span>
+    <button id="btnCasRetry" class="btn small" style="display:none">重试</button>
+  </footer>
+
+  <script src="./node_modules/katex/dist/katex.min.js"></script>
+  <script src="./node_modules/mathjs/lib/browser/math.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./js/renderer.js"></script>
+</body>
+</html>

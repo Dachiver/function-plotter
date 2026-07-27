@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-fixed/
+web-dist/
+build/python/
+build/tmp/
+__pycache__/
+.vscode/

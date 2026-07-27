@@ -1,0 +1,116 @@
+# 打包说明(Windows .exe)
+
+本文档说明如何把「函数图像绘制」打包为 Windows 安装包(默认;便携版按需构建,见第 2 节),
+并内嵌 Python 运行时,使符号分析(CAS)在终端机器上开箱即用。
+
+## 1. 前置条件
+
+- Windows 10/11 x64(构建机);
+- Node.js ≥ 18 与 npm(开发所用版本:Node 24 / npm 11);
+- 网络可访问 `registry.npmjs.org`(装依赖)、`www.python.org` 与
+  `bootstrap.pypa.io`(仅 `fetch-python` 步骤需要,可跳过);
+- 首次运行 electron-builder 还需下载 Electron 发行包与 NSIS 工具链(约 100 MB+)。
+
+## 2. 步骤
+
+```bash
+npm i                 # 安装依赖(electron、electron-builder 等)
+npm run fetch-python  # 可选但推荐:准备内嵌 Python(约 80 MB,见下)
+npm run dist          # 打包(先自动执行 predist 重新生成图标)
+```
+
+默认只构建安装版(NSIS)。产物在 `dist/`:
+
+| 产物 | 说明 |
+| --- | --- |
+| `dist/函数图像绘制 Setup 1.0.0.exe`(NSIS,约 130 MB) | 安装包:可选安装目录,自动创建桌面与开始菜单快捷方式(名「函数图像绘制」) |
+| `dist/win-unpacked/` | 未压缩的打包结果,便于检查 |
+
+便携版已从默认 target 移除:它每次启动都把约 500 MB 自解压到 `%TEMP%`(electron-builder
+portable 的固有行为),是「启动慢」差评的最大来源,不推荐分发;确有需要可按需构建:
+`npx electron-builder --config build/electron-builder.config.js --win portable`。
+
+体积与压缩:配置已设 `compression: 'maximum'`,并在 `files` 中裁掉未使用的依赖内容——
+three 只保留 `build/three.module.js` 与 `three.core.js`(`src/`、多余构建产物与
+`examples/` 全部裁掉);mathjs 只保留浏览器单文件包 `lib/browser/math.js`
+(`lib/cjs`、`lib/esm` 约 9 MB 裁掉)。
+**关键教训:electron-builder 的依赖收集会默认裁掉所有包的 `examples/` 目录**(与
+`files` 规则无关,`!(...)` 扩展通配也不受支持),因此 three 的 `examples/jsm`  addons
+(OrbitControls/MarchingCubes)在包内永远不可用——曾因 importmap 引用它们导致打包后
+渲染进程模块图加载失败、界面所有按钮无响应。这两个文件已内置到 `js/vendor/`
+(plot3d.js 相对路径引入;index.html 的 importmap 只保留 `three` 一项),
+升级 three 版本时需同步更新 `js/vendor/` 副本。
+注意:裁剪规则刻意只用排除(`!`)写法——若 `files` 中出现含 node_modules 的包含规则,
+electron-builder 会自动插入 `!**/node_modules/**` 白名单,误伤 katex 等依赖。
+
+## 3. 内嵌 Python 与 CAS 解析顺序
+
+`npm run fetch-python`(`scripts/fetch-python.mjs`)会:
+
+1. 下载 `python-3.13.13-embed-amd64.zip` 解压到 `build/python`(下载/使用缓存后与脚本内置的
+   SHA256 期望值比对,不匹配即删除缓存并报错;升级 Python 版本时需同步更新脚本中的
+   `PY_ZIP_SHA256`);
+2. 取消 `python313._pth` 中 `import site` 的注释(embeddable 发行版默认禁用 site);
+3. 用 `get-pip.py` 引导 pip,再 `pip install --target build/python/Lib/site-packages
+   sympy==1.14.0 mpmath==1.3.0`(锁定版本、不带 `--upgrade`,保证构建可复现);
+4. 运行 `python.exe -c "import sympy, mpmath"` 验证。
+
+打包时 `build/electron-builder.config.js` 检测到 `build/python/python.exe` 存在,
+就把它作为 extraResources 复制到安装目录 `resources/python/`;
+`sympy_worker.py` 也始终以 extraResources 复制到 `resources/`(python 子进程无法
+以 asar 内路径作为脚本文件)。
+
+运行时 `main.js` 按以下顺序选择 Python 解释器,并在控制台记录所选来源:
+
+1. 环境变量 `PYTHON`(最高优先级,便于调试);
+2. 打包内嵌:`resources/python/python.exe`(仅打包后);
+3. 开发目录:`build/python/python.exe`(开发时 fetch-python 之后自动生效);
+4. 系统 `PATH` 上的 `python`。
+
+若连续 3 次快速启动失败(每次存活 < 10 s),停止重启并把 CAS 标记为不可用,
+其余功能不受影响。
+
+## 4. 故障排查
+
+- **用户反馈「双击 exe 启动慢」**:便携版(`函数图像绘制 1.0.0.exe`,默认已不构建)每次启动都把
+  约 500 MB 自解压到 `%TEMP%`(electron-builder portable 的固有行为),是主要开销;
+  分发安装版(NSIS)即可避免,安装后直接从安装目录运行、无解压成本。首次启动慢
+  还常见于杀毒软件实时扫描内嵌 Python(`resources/python/` 约 110 MB、4000+ 小文件),
+  可建议用户把安装目录加入 Windows Defender 排除项。排查时看 main.js 输出的
+  `[boot] +Xms` 阶段日志(whenReady → 静态服务器 → loadURL → did-finish-load →
+  sympy worker ready);参考实测(开发机 SSD、热缓存):页面加载完成 < 0.5 s,
+  Python+SymPy import ≈ 0.9 s,worker 首个响应 ≈ 0.5–0.8 s。
+- **`fetch-python` 下载失败 / 公司代理**:脚本中 Node `https` 不读系统代理。
+  可跳过该步直接 `npm run dist` —— 配置会警告并继续,打包结果不含内嵌 Python,
+  运行期回退到终端机器的系统 Python(需用户 `pip install sympy mpmath` 才有 CAS)。
+  也可手动下载 `python-3.13.13-embed-amd64.zip` 放到 `build/tmp/`(脚本会使用缓存;
+  手动放置的 zip 同样要做 SHA256 校验,版本必须与脚本 `PY_VERSION` 一致,否则会被删除并报错),
+  并把 `get-pip.py` 放到 `build/tmp/`,再重跑 `npm run fetch-python`。
+- **electron-builder 首次运行卡在下载**:它在下载 Electron zip / NSIS,
+  文件大、来自 GitHub Releases;网络受限时可设镜像环境变量
+  `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
+  `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`。
+- **打包后 CAS 不可用**:先运行 `npm run fetch-python` 再重新 `npm run dist`;
+  或在终端机器安装 Python + `pip install sympy mpmath`(系统 PATH 回退)。
+- **从命令行启动打包 exe 立即退出、无任何输出**:检查环境变量
+  `ELECTRON_RUN_AS_NODE` —— 若被置为 `1`(某些 Electron 宿主/AI 工具环境会注入),
+  任何 Electron exe 都会退化为纯 Node 运行时。用 `env -u ELECTRON_RUN_AS_NODE <exe>`
+  启动即可;正常双击桌面快捷方式不受此影响。
+  打包结果的无头自检:
+  `env -u ELECTRON_RUN_AS_NODE PLOTTER_SCREENSHOT=D:/Fre_Exp/fuc/build/tmp/p.png "./dist/win-unpacked/函数图像绘制.exe"`。
+
+## 5. 重新生成图标
+
+```bash
+npm run make-icon
+```
+
+`scripts/make-icon.mjs` 以纯 Node 程序化绘制 256×256 PNG(圆角矩形渐变底 + 白色
+正弦曲线,4× 超采样抗锯齿;PNG 用 `node:zlib` 手工编码),再封装为 PNG-in-ICO 写入
+`build/icon.ico`。`npm run dist` 前会经 `predist` 自动重新生成。
+
+## 6. 开发模式不受影响
+
+- `npm start` 照常启动开发实例;
+- `npm test`、`node tests/check-ids.mjs` 保持通过;
+- 无头自检:`PLOTTER_SCREENSHOT=D:/Fre_Exp/fuc/build/tmp/x.png node start.js`。

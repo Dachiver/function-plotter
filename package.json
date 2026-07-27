@@ -1,0 +1,25 @@
+{
+  "name": "function-plotter",
+  "version": "1.0.0",
+  "description": "函数图像绘制软件(2D/3D/隐函数 + 精确符号分析)",
+  "main": "main.js",
+  "scripts": {
+    "start": "node start.js",
+    "test": "node tests/logic.test.mjs",
+    "make-icon": "node scripts/make-icon.mjs",
+    "fetch-python": "node scripts/fetch-python.mjs",
+    "predist": "node scripts/make-icon.mjs",
+    "dist": "electron-builder --config build/electron-builder.config.js"
+  },
+  "license": "MIT",
+  "author": "function-plotter developers",
+  "devDependencies": {
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "katex": "^0.18.1",
+    "mathjs": "^15.2.0",
+    "three": "^0.185.1"
+  }
+}
