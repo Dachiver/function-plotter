@@ -1,50 +1,24 @@
-# 发布说明(Gitee:在线版 + 安装包下载)
+# 发布说明(在线版 + 安装包下载)
 
-本软件通过 Gitee 发布两个产物:
+本软件的两个发布产物:
 
-| 产物 | 载体 | 地址形态 |
+| 产物 | 载体 | 地址 |
 | --- | --- | --- |
-| 在线版(静态站点) | Gitee Pages,`pages` 分支 | `https://<用户名>.gitee.io/<仓库名>/` |
-| Windows 安装包 | Gitee Release 附件 | `https://gitee.com/<用户名>/<仓库名>/releases` |
+| 在线版(静态站点) | 腾讯云 CloudBase 静态托管 | <https://funcplot-d2gzxg4hud9a679dd-1459286120.tcloudbaseapp.com/> |
+| Windows 安装包 | Gitee Release 附件 | <https://gitee.com/dachiver/function-plotter/releases> |
 
 在线版只裁掉了符号分析/CAS(需要内嵌 Python,纯浏览器无法运行),绘图、拟合、
 导出等其余功能与桌面版一致;界面会自动显示降级提示并引导下载桌面版。
 
-## 1. 首次发布(一次性)
+> 历史:最初计划用 Gitee Pages 托管在线版(代码仓库同平台),但该账号实名认证页
+> 渲染空白(Gitee 平台 bug),无法开通;2026-07 起改用腾讯云 CloudBase 静态托管,
+> 经 `tcb hosting deploy` 直接上传 `web-dist/`,不依赖任何 git 分支。
+> 仓库中的 `pages` 分支是当时 Gitee Pages 方案的遗留快照,现已无实际用途。
 
-前置:Gitee 账号已完成**实名认证**(Gitee Pages 免费版强制要求,在「设置 → 实名认证」办理)。
-
-1. **建仓库**:gitee.com 右上角「+ → 新建仓库」,仓库名如 `function-plotter`,
-   设为**公开**,不要勾选「初始化仓库」。
-2. **推送主分支**:
-   ```bash
-   git remote add origin https://gitee.com/<用户名>/<仓库名>.git
-   git push -u origin master
-   ```
-3. **回填仓库地址**(README 与在线版落地页中的占位符):
-   ```bash
-   # 把 README.md 中 __GITEE_USER__ 替换为用户名、__GITEE_REPO__ 替换为仓库名
-   node scripts/make-web.mjs https://gitee.com/<用户名>/<仓库名>   # 重建 web-dist,落地页链接生效
-   git add -A && git commit -m "回填 Gitee 仓库地址" && git push
-   ```
-4. **建 pages 分支**(内容为 web-dist 的产物,孤立分支):
-   ```bash
-   git checkout --orphan pages
-   git rm -rf .
-   cp -r web-dist/. .
-   git add -A && git commit -m "在线版 1.0.0"
-   git push origin pages
-   git checkout master
-   ```
-5. **开通 Pages**:仓库网页 →「服务 → Gitee Pages」→ 部署分支选 `pages`、目录留空(根目录)
-   →「启动」。约 1 分钟后 `https://<用户名>.gitee.io/<仓库名>/` 可访问。
-6. **发 Release**:仓库网页 →「管理 → 发行版 → 新建」→ 标签 `v1.0.0`(基于 master),
-   标题「函数图像绘制 1.0.0」,上传安装包(见第 3 节)。
-
-## 2. 在线版构建(`scripts/make-web.mjs`)
+## 1. 在线版构建(`scripts/make-web.mjs`)
 
 ```bash
-node scripts/make-web.mjs [https://gitee.com/<用户名>/<仓库名>]
+node scripts/make-web.mjs [https://gitee.com/dachiver/function-plotter]
 ```
 
 生成 `web-dist/`(约 7 MB,已 gitignore):
@@ -62,10 +36,28 @@ node scripts/make-web.mjs [https://gitee.com/<用户名>/<仓库名>]
 (不要用 `python -m http.server`:Windows 上它可能把 `.js` 发成 `text/plain`,
 ES 模块会被浏览器拒绝执行,表现为按钮全部无反应)。
 
+## 2. 在线版部署(CloudBase)
+
+环境:CloudBase 环境 `funcplot-d2gzxg4hud9a679dd`(体验版/按量计费,静态托管有免费额度)。
+
+```bash
+# 首次:登录(二选一)
+npx -y -p @cloudbase/cli tcb login                                   # 浏览器授权
+npx -y -p @cloudbase/cli tcb login --apiKeyId <ID> --apiKey <KEY>    # 密钥(推荐,CI 可用)
+
+# 部署(web-dist 内容上传到托管根路径)
+npx -y -p @cloudbase/cli tcb hosting deploy ./web-dist -e funcplot-d2gzxg4hud9a679dd
+```
+
+部署完成即生效;CLI 输出会打印访问地址。注意 CDN 有缓存,页面没更新时用
+`curl -H "Cache-Control: no-cache" <地址>` 或浏览器无痕模式验证,数分钟内自愈。
+
+API 密钥在 <https://console.cloud.tencent.com/cam/capi> 管理;密钥泄露风险介意者
+部署后可随时禁用。`tcb login` 的凭据保存在 CLI 本地配置中。
+
 ## 3. Release 附件与 100MB 限制
 
-Gitee Release 单个附件上限约 100MB,而安装包约 128MB。**先尝试直接上传**
-`dist-fixed/函数图像绘制 Setup 1.0.0.exe`;若被拒绝,分卷上传:
+Gitee Release 单个附件上限约 100MB,而安装包约 128MB,**分卷上传**(v1.0.0 已如此):
 
 ```bash
 # 切分(Git Bash,在仓库根目录执行;每卷 95MB)
@@ -75,29 +67,31 @@ node -e "const fs=require('fs');const f='dist-fixed/函数图像绘制 Setup 1.0
 把 `.part1`、`.part2` 作为附件上传,并在 Release 说明中写明合并方法(Windows cmd):
 
 ```cmd
-copy /b "函数图像绘制 Setup 1.0.0.exe.part1" + "函数图像绘制 Setup 1.0.0.exe.part2" "函数图像绘制 Setup 1.0.0.exe"
+copy /b setup.exe.part1 + setup.exe.part2 "函数图像绘制 Setup 1.0.0.exe"
+```
+
+同时给出合并后文件的字节数与 SHA256(`sha256sum` 生成),便于用户校验。
+
+Release 可通过 API 创建/更新(注意:中文内容务必写入临时文件用
+`--data-binary @file` 提交,curl 命令行内联中文在 Windows 下会乱码):
+
+```bash
+# 创建:POST   /api/v5/repos/{owner}/{repo}/releases      (tag_name/name/body/target_commitish)
+# 更新:PATCH  /api/v5/repos/{owner}/{repo}/releases/{id}  (必须带 tag_name)
+# 传附件:POST  /api/v5/repos/{owner}/{repo}/releases/{id}/attach_files  (-F file=@...)
 ```
 
 ## 4. 日常发新版
 
 1. `package.json` 版本号 +1,`npm test` 与 `node tests/check-ids.mjs` 全绿;
 2. `npm run dist` 出新安装包(产物在 `dist/`);
-3. `node scripts/make-web.mjs https://gitee.com/<用户名>/<仓库名>` 重建在线版;
-4. 更新 pages 分支:
-   ```bash
-   git checkout pages
-   git rm -rf .
-   cp -r web-dist/. .
-   git add -A && git commit -m "在线版 <新版本号>" && git push origin pages
-   git checkout master
-   ```
-5. 新建 Release(新标签)上传安装包;
-6. **到「服务 → Gitee Pages」手动点「更新」**——免费版 Pages 不随 push 自动部署,
-   漏了这一步线上仍是旧版。
+3. `node scripts/make-web.mjs https://gitee.com/dachiver/function-plotter` 重建在线版;
+4. `npx -y -p @cloudbase/cli tcb hosting deploy ./web-dist -e funcplot-d2gzxg4hud9a679dd` 部署;
+5. Gitee 新建 Release(新标签),分卷上传安装包,说明中附合并命令与 SHA256;
+6. README / Release 说明中的在线版地址如有变化一并更新。
 
 ## 5. 注意事项
 
-- Pages 首次部署与实名认证审核可能需要等待;地址是 `<用户名>.gitee.io/<仓库名>`,
-  仓库改名后地址随之变化,需同步改 README 与落地页。
-- 在线版的「分享链接」功能生成的 URL 带 hash 状态,Pages 下同样可用(hash 不走服务器)。
+- 在线版的「分享链接」功能生成的 URL 带 hash 状态,静态托管下同样可用(hash 不走服务器)。
+- CloudBase 默认域名免备案;若未来绑定自有域名,国内节点需先完成 ICP 备案。
 - 桌面版打包细节与故障排查见 [打包说明.md](打包说明.md)。

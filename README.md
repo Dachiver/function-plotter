@@ -9,7 +9,7 @@
 
 | 方式 | 地址 | 说明 |
 | --- | --- | --- |
-| 在线版 | <https://dachiver.gitee.io/function-plotter/> | 打开即用;绘图、导出等全部功能可用,符号分析/CAS 除外 |
+| 在线版 | <https://funcplot-d2gzxg4hud9a679dd-1459286120.tcloudbaseapp.com/> | 打开即用;绘图、导出等全部功能可用,符号分析/CAS 除外 |
 | Windows 桌面版 | [Releases 页面](../../releases)下载 `函数图像绘制 Setup *.exe` | 完整功能,内置 Python + SymPy 符号计算引擎 |
 
 ## 功能概览
