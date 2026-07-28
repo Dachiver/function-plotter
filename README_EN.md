@@ -1,6 +1,6 @@
 # Dachiver
 
-[中文 README](README.md)
+[中文 README](README.md) | [Gitee 镜像(国内访问更快)](https://gitee.com/dachiver/function-plotter)
 
 Dachiver is a free function-plotting application with a Chinese UI: 2D/3D graphs, implicit curves, parametric and polar plots, backed by a SymPy symbolic engine that returns **exact** analytic results (derivatives, zeros, extrema, asymptotes, integrals, Taylor expansions…).
 

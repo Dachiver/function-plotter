@@ -1,6 +1,6 @@
 # Dachiver
 
-**[English README](README_EN.md)**
+**[English README](README_EN.md)** | **[GitHub 镜像](https://github.com/Dachiver/function-plotter)**
 
 Dachiver 是一款中文界面的函数图像绘制软件:2D/3D 图像、隐函数、参数方程、极坐标,配合 SymPy 符号计算引擎提供精确的分析结果(导数、零点、极值、渐近线、积分、泰勒展开……)。
 
