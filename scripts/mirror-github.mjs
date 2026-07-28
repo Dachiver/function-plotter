@@ -29,8 +29,8 @@ const git = (args, buf) =>
 // 0. 空仓库的 Git Data API 会拒绝写对象(409 Git Repository is empty),
 // 先用 Contents API 播一个初始提交解锁;镜像完成后把默认分支切到 master 并删掉种子分支
 let seeded = false;
-const repoInfo = await gh('GET', `/repos/${REPO}`);
-if (repoInfo.size === 0) {
+const heads = await gh('GET', `/repos/${REPO}/git/refs/heads`);
+if (Array.isArray(heads) && heads.length === 0) {
   const readme = Buffer.from('# ' + REPO.split('/')[1] + '\n').toString('base64');
   await gh('PUT', `/repos/${REPO}/contents/README.md`, { message: 'init', content: readme });
   seeded = true;
@@ -91,7 +91,7 @@ console.log('master →', head.slice(0, 7));
 if (seeded) {
   // 默认分支切到 master,删掉播种分支(种子提交随分支删除)
   await gh('PATCH', `/repos/${REPO}`, { default_branch: 'master' });
-  await gh('DELETE', `/repos/${REPO}/git/refs/heads/${repoInfo.default_branch || 'main'}`);
+  await gh('DELETE', `/repos/${REPO}/git/refs/heads/main`);
   console.log('默认分支已切到 master,种子分支已删');
 }
 const tags = git(['tag', '-l']).trim().split('\n').filter(Boolean);
